@@ -42,20 +42,20 @@
     <section class="stage-grid" aria-labelledby="page-title">
       <div class="stage-copy">
         <h1 id="page-title">Komputasi Paralel Gaussian Blur</h1>
-        <p class="lead">Uji partisi citra, halo padding, dan konvolusi Web Worker serial vs multi-core langsung di browser.</p>
+        <p class="lead">Bandingkan Gaussian Blur serial vs multi-core langsung di browser.</p>
 
         <dl class="spec-list">
           <div class="spec-row">
             <dt>Skenario 1</dt>
-            <dd>Citra tunggal 4K dengan partisi horizontal dan halo padding</dd>
+            <dd>Citra tunggal 4K: partisi horizontal + halo padding</dd>
           </div>
           <div class="spec-row">
             <dt>Skenario 2</dt>
-            <dd>Batch Full HD berbasis antrean dinamis antar worker</dd>
+            <dd>Batch Full HD: antrean dinamis antar worker</dd>
           </div>
           <div class="spec-row">
             <dt>Validasi</dt>
-            <dd>MSE piksel serial vs paralel dan hash keluaran FNV-1a</dd>
+            <dd>MSE dan hash FNV-1a, serial vs paralel</dd>
           </div>
         </dl>
       </div>
@@ -96,7 +96,7 @@
     <section class="sec" id="main" aria-labelledby="sec-setup">
       <div class="sec-head">
         <h2 id="sec-setup">1. Pengaturan Eksperimen</h2>
-        <p class="d">Nilai bawaan mengikuti kode Python (sigma 2.0, kernel 7 dan 11, sweep core 1 sampai maksimum). Pilih resolusi lebih kecil agar eksperimen lebih cepat.</p>
+        <p class="d">Bawaan mengikuti kode Python: sigma 2.0, kernel 7x7 dan 11x11, sweep 1 core sampai maksimum. Pilih resolusi lebih kecil agar lebih cepat.</p>
       </div>
 
       <div class="panels setup-panels">
@@ -108,7 +108,7 @@
                 <svg class="drop__icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
                   <path d="M10 3v10M6 7l4-4 4 4M3 14v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <span>Unggah gambar sendiri (opsional), atau biarkan kosong untuk citra sintetis bernoise seperti kode Python</span>
+                <span>Unggah gambar (opsional), atau kosongkan untuk citra sintetis bernoise</span>
               </div>
               <input type="file" id="file" accept="image/*" hidden>
             </div>
@@ -117,7 +117,7 @@
 
           <label class="ck">
             <input type="checkbox" id="nz" checked>
-            <span>Tambah noise salt-and-pepper + Gaussian pada gambar unggahan</span>
+            <span>Tambah noise salt-and-pepper + Gaussian</span>
           </label>
         </div>
 
@@ -200,7 +200,7 @@
     <section class="sec" id="kp" hidden aria-labelledby="sec-kp">
       <div class="sec-head">
         <h2 id="sec-kp">2. Ringkasan Hasil</h2>
-        <p class="d">Nilai tertinggi dari seluruh konfigurasi yang sudah dijalankan.</p>
+        <p class="d">Nilai tertinggi dari semua konfigurasi.</p>
       </div>
       <div class="panels stats-strip" id="kg"></div>
     </section>
@@ -210,7 +210,7 @@
     <section class="sec" id="an" hidden aria-labelledby="sec-an">
       <div class="sec-head">
         <h2 id="sec-an">6. Analisis Otomatis</h2>
-        <p class="d">Disusun otomatis dari data hasil eksperimen.</p>
+        <p class="d">Disusun otomatis dari data eksperimen.</p>
       </div>
       <div class="panels analysis-panel" id="at"></div>
     </section>
