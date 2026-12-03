@@ -20,7 +20,7 @@ const URLW=URL.createObjectURL(new Blob([WSRC],{type:'text/javascript'}));
 const $=i=>document.getElementById(i),now=()=>performance.now(),wait=()=>new Promise(r=>setTimeout(r,25));
 const maxP=navigator.hardwareConcurrency||4,cores=(()=>{const s=new Set([1]);for(let c=2;c<maxP;c*=2)s.add(c);if(maxP>1)s.add(maxP);return[...s].sort((a,b)=>a-b)})();
 
-let rows=[],vis=null,upImg=null,done=0,total=1,timerId=null,runStart=0;
+let rows=[],vis=null,vis2=null,upImg=null,done=0,total=1,timerId=null,runStart=0;
 
 function cssTok(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim()}
 function chartColors(){return[cssTok('--color-accent'),cssTok('--color-cool'),cssTok('--color-ok'),cssTok('--color-ink-2')]}
@@ -110,6 +110,13 @@ function sec(n,t,d){
       <div class="fig"><canvas id="z1"></canvas><p>Serial</p></div>
       <div class="fig"><canvas id="z2"></canvas><p>Paralel</p></div>
     </div>`:''}
+    ${n===2?`
+    <div class="panels vis-panels" id="vis2">
+      <div class="fig"><canvas id="o2"></canvas><p>Citra contoh batch #1 (asli, bernoise)</p></div>
+      <div class="fig"><canvas id="a2"></canvas><p>Hasil serial (1 core)</p></div>
+      <div class="fig"><canvas id="b2c"></canvas><p>Hasil paralel (<span id="pn2"></span> core)</p></div>
+      <div class="fig"><canvas id="d2"></canvas><p>Peta selisih serial vs paralel, diperkuat 50x (hitam = identik)</p></div>
+    </div>`:''}
     <div class="panels chart-panels">
       <div class="chart-cell"><canvas id="t${n}" width="640" height="340" role="img" aria-label="Grafik waktu eksekusi skenario ${n}"></canvas></div>
       <div class="chart-cell"><canvas id="p${n}" width="640" height="340" role="img" aria-label="Grafik speedup skenario ${n}"></canvas></div>
@@ -121,7 +128,7 @@ function sec(n,t,d){
 
 $('secs').innerHTML=
   sec(1,'3. Skenario 1: Citra Tunggal Resolusi Tinggi','Satu matriks citra dipotong horizontal, diberi halo, dikonvolusi paralel, lalu digabung (stitching).')+
-  sec(2,'4. Skenario 2: Batch Processing','Setiap worker mengambil citra utuh dari antrean. Validasi dengan hash keluaran serial vs paralel.')+
+  sec(2,'4. Skenario 2: Batch Processing','Setiap worker mengambil citra utuh dari antrean. Validasi dengan hash keluaran serial vs paralel. Satu citra contoh ditampilkan sebagai perbandingan visual.')+
   `<section class="sec" id="tbs" hidden aria-labelledby="sec-tb">
     <div class="sec-head"><h2 id="sec-tb">5. Tabel Data Lengkap</h2><p class="d">Seluruh metrik per konfigurasi, siap disalin ke laporan atau diunduh sebagai CSV.</p></div>
     <div class="panels table-panel"><div class="sc"><table id="tb"></table></div></div>
@@ -194,17 +201,23 @@ async function scen(sc){
       render();
     }
     if(sc===1&&k===K[0])drawVis();
+    if(sc===2&&k===K[0])await prepBatchVis(W,H,kern,k);
   }
 }
 
 function show(id,d,W,H){const c=$(id);c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(d,W,H),0,0)}
 
+function diffMap(a,b,W,H){
+  const df=new Uint8ClampedArray(W*H*4);
+  for(let i=0;i<df.length;i+=4){let d=0;for(let c=0;c<3;c++)d=Math.max(d,Math.abs(a[i+c]-b[i+c]));df[i]=df[i+1]=df[i+2]=Math.min(255,d*50);df[i+3]=255}
+  return df;
+}
+
 function drawVis(){
   const{src,W,H,ser,par,bd}=vis;
   show('o1',src,W,H);show('a1',ser,W,H);$('pn').textContent=vis.P||1;
-  const P=par||ser,df=new Uint8ClampedArray(W*H*4);
-  for(let i=0;i<df.length;i+=4){let d=0;for(let c=0;c<3;c++)d=Math.max(d,Math.abs(ser[i+c]-P[i+c]));df[i]=df[i+1]=df[i+2]=Math.min(255,d*50);df[i+3]=255}
-  show('d1',df,W,H);seams();
+  const P=par||ser;
+  show('d1',diffMap(ser,P,W,H),W,H);seams();
 
   const wb=$('wipe-box');
   if(wb){
@@ -223,6 +236,23 @@ function drawVis(){
     x.drawImage(t,sx,sy,96,48,0,0,480,240);
     x.strokeStyle=seamCol;x.setLineDash([8,6]);x.lineWidth=2;const ly=(y0-sy)*5;x.beginPath();x.moveTo(0,ly);x.lineTo(480,ly);x.stroke();
   });
+}
+
+async function prepBatchVis(W,H,kern,n){
+  setSt('Menyiapkan citra contoh Skenario 2...');await wait();
+  const src=synth(W,H,100,1);
+  const ser=await execChunk(1,src,W,H,kern,n);
+  const P=cores[cores.length-1];
+  const par=await execChunk(P,src,W,H,kern,n);
+  vis2={src,W,H,ser:ser.out,par:par.out,P};
+  drawBatchVis();
+}
+
+function drawBatchVis(){
+  if(!vis2)return;
+  const{src,W,H,ser,par,P}=vis2;
+  show('o2',src,W,H);show('a2',ser,W,H);show('b2c',par,W,H);$('pn2').textContent=P;
+  show('d2',diffMap(ser,par,W,H),W,H);
 }
 
 function seams(){
