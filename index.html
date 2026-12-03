@@ -1,30 +1,228 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gaussian Blur Paralel Lab</title>
-<link rel="stylesheet" href="assets/style.css"></head><body>
-<header class="hero"><div class="w"><h1>Gaussian Blur Paralel Lab</h1>
-<p>Penerapan komputasi paralel pada filter Gaussian Blur: image partitioning, halo padding, stitching, dan validasi MSE. Bandingkan serial 1 core dengan multi-core secara langsung di browser.</p>
-<span class="chip" id="hc"></span><span class="chip">Skenario 1: citra tunggal 4K</span><span class="chip">Skenario 2: batch Full HD</span><span class="chip">Sigma 2.0, kernel 7 dan 11</span></div></header>
-<main>
-<section class="card"><h2>1. Pengaturan Eksperimen</h2><p class="d">Nilai bawaan mengikuti kode Python (sigma 2.0, kernel 7 dan 11, sweep core 1 sampai maksimum). Pilih resolusi lebih kecil agar eksperimen lebih cepat.</p>
-<div class="grid g2"><div><label>Sumber citra Skenario 1</label>
-<div class="drop" id="drop">Unggah gambar sendiri (opsional), atau biarkan kosong untuk citra sintetis bernoise seperti kode Python<input type="file" id="file" accept="image/*" hidden></div>
-<p id="info" class="d" style="margin:6px 0 0"></p><label class="ck" style="margin-top:6px"><input type="checkbox" id="nz" checked> tambah noise salt-and-pepper + Gaussian pada gambar unggahan</label></div>
-<div class="grid g2" style="align-content:start">
-<div><label>Resolusi Skenario 1</label><select id="r1"><option value="3840x2160">4K Ultra HD 3840x2160</option><option value="1920x1080" selected>Full HD 1920x1080</option><option value="1280x720">HD 1280x720</option></select></div>
-<div><label>Jumlah citra batch (Skenario 2)</label><select id="nb"><option>8</option><option selected>12</option><option>25</option><option>50</option></select></div>
-<div><label>Resolusi batch</label><select id="r2"><option value="1920x1080">Full HD 1920x1080</option><option value="1280x720" selected>HD 1280x720</option></select></div>
-<div><label>Pengulangan per konfigurasi</label><select id="rp"><option>1</option><option>2</option><option>3</option></select></div>
-<div><label>Sigma: <span id="sv">2.0</span></label><input type="range" id="sg" min="0.5" max="6" step="0.1" value="2"></div>
-<div><label>Ukuran kernel</label><div style="padding-top:6px"><label class="ck"><input type="checkbox" class="kc" value="3"> 3x3</label><label class="ck"><input type="checkbox" class="kc" value="7" checked> 7x7</label><label class="ck"><input type="checkbox" class="kc" value="11" checked> 11x11</label></div></div></div></div>
-<div class="row" style="margin-top:14px"><button id="b1">Jalankan Skenario 1</button><button id="b2">Jalankan Skenario 2</button><button id="b3" class="s">Jalankan Semua</button><button id="bx" class="s" disabled>Unduh CSV</button></div>
-<div class="bar"><i id="pb"></i></div><p id="st">Siap. Tekan tombol untuk memulai eksperimen.</p></section>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gaussian Blur Paralel Lab</title>
+  <meta name="description" content="Laboratorium browser untuk membandingkan filter Gaussian Blur serial 1 core dan paralel multi-core menggunakan Web Worker dengan validasi MSE dan halo padding.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Host+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+  <script>document.documentElement.classList.add('js');</script>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Loncat ke pengaturan eksperimen</a>
 
-<section class="card" id="kp" hidden><h2>2. Ringkasan Hasil</h2><p class="d">Nilai tertinggi dari seluruh konfigurasi yang sudah dijalankan.</p><div class="grid g3" id="kg"></div></section>
-<div id="secs"></div>
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <div class="brand">
+        <svg class="brand__mark" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+          <rect x="1" y="1" width="5" height="5" rx="1" fill="currentColor" opacity="0.28"/>
+          <rect x="7.5" y="1" width="5" height="5" rx="1" fill="currentColor" opacity="0.58"/>
+          <rect x="14" y="1" width="5" height="5" rx="1" fill="currentColor" opacity="0.28"/>
+          <rect x="1" y="7.5" width="5" height="5" rx="1" fill="currentColor" opacity="0.58"/>
+          <rect x="7.5" y="7.5" width="5" height="5" rx="1" fill="currentColor"/>
+          <rect x="14" y="7.5" width="5" height="5" rx="1" fill="currentColor" opacity="0.58"/>
+          <rect x="1" y="14" width="5" height="5" rx="1" fill="currentColor" opacity="0.28"/>
+          <rect x="7.5" y="14" width="5" height="5" rx="1" fill="currentColor" opacity="0.58"/>
+          <rect x="14" y="14" width="5" height="5" rx="1" fill="currentColor" opacity="0.28"/>
+        </svg>
+        <span class="brand__name">Gaussian Blur Paralel Lab</span>
+      </div>
+      <div class="topbar__meta">
+        <span class="chip-cool" id="hc">Mendeteksi core…</span>
+        <span class="sweep-readout num" id="sweep-seq" aria-label="Urutan jumlah core pengujian">Sweep 1 core</span>
+        <button type="button" class="btn btn--quiet btn--sm" id="theme-toggle" aria-pressed="false">Mode Paper</button>
+      </div>
+    </div>
+  </header>
 
-<section class="card" id="an" hidden><h2>6. Analisis Otomatis</h2><p class="d">Disusun otomatis dari data hasil eksperimen.</p><div id="at"></div></section>
+  <main class="container workspace">
+    <section class="stage-grid" aria-labelledby="page-title">
+      <div class="stage-copy">
+        <h1 id="page-title">Komputasi Paralel Gaussian Blur</h1>
+        <p class="lead">Uji partisi citra, halo padding, dan konvolusi Web Worker serial vs multi-core langsung di browser.</p>
 
-</main>
-<script src="assets/app.js"></script></body></html>
+        <dl class="spec-list">
+          <div class="spec-row">
+            <dt>Skenario 1</dt>
+            <dd>Citra tunggal 4K dengan partisi horizontal dan halo padding</dd>
+          </div>
+          <div class="spec-row">
+            <dt>Skenario 2</dt>
+            <dd>Batch Full HD berbasis antrean dinamis antar worker</dd>
+          </div>
+          <div class="spec-row">
+            <dt>Validasi</dt>
+            <dd>MSE piksel serial vs paralel dan hash keluaran FNV-1a</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="panels schematic-panel" id="schematic" data-loop>
+        <div class="schematic-head">
+          <div class="seg" role="tablist" aria-label="Visualisasi algoritma">
+            <button type="button" role="tab" id="tab-part" aria-selected="true" aria-controls="panel-part">Partisi &amp; Halo</button>
+            <button type="button" role="tab" id="tab-kern" aria-selected="false" aria-controls="panel-kern" tabindex="-1">Matriks Kernel</button>
+          </div>
+          <div class="schematic-tools">
+            <span class="num schematic-stat" id="sch-meta">r = 3 px</span>
+            <button type="button" class="btn btn--quiet btn--sm" data-loop-toggle>Jeda</button>
+          </div>
+        </div>
+
+        <div class="schematic-body" role="tabpanel" id="panel-part" aria-labelledby="tab-part">
+          <canvas id="part-cv" width="640" height="270" role="img" aria-label="Diagram animasi partisi citra horizontal, halo padding, dan pemindaian konvolusi Web Worker"></canvas>
+          <div class="schematic-legend">
+            <span class="leg-item"><i class="sw sw--core" aria-hidden="true"></i>Baris inti worker</span>
+            <span class="leg-item"><i class="sw sw--halo" aria-hidden="true"></i>Halo padding ±r baris</span>
+            <span class="leg-item"><i class="sw sw--scan" aria-hidden="true"></i>Sapuan konvolusi aktif</span>
+          </div>
+        </div>
+
+        <div class="schematic-body" role="tabpanel" id="panel-kern" aria-labelledby="tab-kern" hidden>
+          <div class="kern-wrap">
+            <div class="kern-grid" id="kern-grid" role="grid" aria-label="Matriks bobot kernel Gaussian ternormalisasi"></div>
+            <div class="kern-side">
+              <canvas id="gauss-plot" width="240" height="120" role="img" aria-label="Kurva distribusi Gaussian 1D terhadap sigma"></canvas>
+              <p class="kern-readout num" id="kern-cell-info">Arahkan kursor atau fokus ke sel matriks untuk membaca bobot G(dx, dy).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="main" aria-labelledby="sec-setup">
+      <div class="sec-head">
+        <h2 id="sec-setup">1. Pengaturan Eksperimen</h2>
+        <p class="d">Nilai bawaan mengikuti kode Python (sigma 2.0, kernel 7 dan 11, sweep core 1 sampai maksimum). Pilih resolusi lebih kecil agar eksperimen lebih cepat.</p>
+      </div>
+
+      <div class="panels setup-panels">
+        <div class="panel-cell">
+          <div class="field">
+            <label for="file">Sumber citra Skenario 1</label>
+            <div class="drop" id="drop" tabindex="0" role="button" aria-label="Unggah gambar sendiri atau biarkan kosong untuk citra sintetis bernoise">
+              <div class="drop__inner">
+                <svg class="drop__icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M10 3v10M6 7l4-4 4 4M3 14v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Unggah gambar sendiri (opsional), atau biarkan kosong untuk citra sintetis bernoise seperti kode Python</span>
+              </div>
+              <input type="file" id="file" accept="image/*" hidden>
+            </div>
+            <p id="info" class="field-help">Sumber aktif: citra sintetis deterministik (seed 42)</p>
+          </div>
+
+          <label class="ck">
+            <input type="checkbox" id="nz" checked>
+            <span>Tambah noise salt-and-pepper + Gaussian pada gambar unggahan</span>
+          </label>
+        </div>
+
+        <div class="panel-cell">
+          <div class="form-grid">
+            <div class="field">
+              <label for="r1">Resolusi Skenario 1</label>
+              <select id="r1">
+                <option value="3840x2160">4K Ultra HD 3840x2160</option>
+                <option value="1920x1080" selected>Full HD 1920x1080</option>
+                <option value="1280x720">HD 1280x720</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="nb">Jumlah citra batch (Skenario 2)</label>
+              <select id="nb">
+                <option>8</option>
+                <option selected>12</option>
+                <option>25</option>
+                <option>50</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="r2">Resolusi batch</label>
+              <select id="r2">
+                <option value="1920x1080">Full HD 1920x1080</option>
+                <option value="1280x720" selected>HD 1280x720</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="rp">Pengulangan per konfigurasi</label>
+              <select id="rp">
+                <option>1</option>
+                <option>2</option>
+                <option>3</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="sg">Sigma</label>
+                <span class="num field-val" id="sv">2.0</span>
+              </div>
+              <input type="range" id="sg" min="0.5" max="6" step="0.1" value="2">
+            </div>
+
+            <div class="field">
+              <span class="field-label">Ukuran kernel</span>
+              <div class="ck-group">
+                <label class="ck-pill"><input type="checkbox" class="kc" value="3"> <span>3x3</span></label>
+                <label class="ck-pill"><input type="checkbox" class="kc" value="7" checked> <span>7x7</span></label>
+                <label class="ck-pill"><input type="checkbox" class="kc" value="11" checked> <span>11x11</span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" id="b1" class="btn btn--primary">Jalankan Skenario 1</button>
+            <button type="button" id="b2" class="btn">Jalankan Skenario 2</button>
+            <button type="button" id="b3" class="btn">Jalankan Semua</button>
+            <button type="button" id="bx" class="btn" disabled>Unduh CSV</button>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pb-track">
+              <i id="pb"></i>
+            </div>
+            <div class="status-row">
+              <p id="st" role="status" aria-live="polite">Siap. Tekan tombol untuk memulai eksperimen.</p>
+              <span id="elapsed" class="num status-time">00.0 s</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="kp" hidden aria-labelledby="sec-kp">
+      <div class="sec-head">
+        <h2 id="sec-kp">2. Ringkasan Hasil</h2>
+        <p class="d">Nilai tertinggi dari seluruh konfigurasi yang sudah dijalankan.</p>
+      </div>
+      <div class="panels stats-strip" id="kg"></div>
+    </section>
+
+    <div id="secs"></div>
+
+    <section class="sec" id="an" hidden aria-labelledby="sec-an">
+      <div class="sec-head">
+        <h2 id="sec-an">6. Analisis Otomatis</h2>
+        <p class="d">Disusun otomatis dari data hasil eksperimen.</p>
+      </div>
+      <div class="panels analysis-panel" id="at"></div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="container site-foot__inner">
+      <span>Gaussian Blur Paralel Lab</span>
+      <span>Web Worker convolution benchmark</span>
+    </div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
