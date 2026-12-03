@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gaussian Blur Paralel Lab</title>
+<link rel="stylesheet" href="assets/style.css"></head><body>
+<header class="hero"><div class="w"><h1>Gaussian Blur Paralel Lab</h1>
+<p>Penerapan komputasi paralel pada filter Gaussian Blur: image partitioning, halo padding, stitching, dan validasi MSE. Bandingkan serial 1 core dengan multi-core secara langsung di browser.</p>
+<span class="chip" id="hc"></span><span class="chip">Skenario 1: citra tunggal 4K</span><span class="chip">Skenario 2: batch Full HD</span><span class="chip">Sigma 2.0, kernel 7 dan 11</span></div></header>
+<main>
+<section class="card"><h2>1. Pengaturan Eksperimen</h2><p class="d">Nilai bawaan mengikuti kode Python (sigma 2.0, kernel 7 dan 11, sweep core 1 sampai maksimum). Pilih resolusi lebih kecil agar eksperimen lebih cepat.</p>
+<div class="grid g2"><div><label>Sumber citra Skenario 1</label>
+<div class="drop" id="drop">Unggah gambar sendiri (opsional), atau biarkan kosong untuk citra sintetis bernoise seperti kode Python<input type="file" id="file" accept="image/*" hidden></div>
+<p id="info" class="d" style="margin:6px 0 0"></p><label class="ck" style="margin-top:6px"><input type="checkbox" id="nz" checked> tambah noise salt-and-pepper + Gaussian pada gambar unggahan</label></div>
+<div class="grid g2" style="align-content:start">
+<div><label>Resolusi Skenario 1</label><select id="r1"><option value="3840x2160">4K Ultra HD 3840x2160</option><option value="1920x1080" selected>Full HD 1920x1080</option><option value="1280x720">HD 1280x720</option></select></div>
+<div><label>Jumlah citra batch (Skenario 2)</label><select id="nb"><option>8</option><option selected>12</option><option>25</option><option>50</option></select></div>
+<div><label>Resolusi batch</label><select id="r2"><option value="1920x1080">Full HD 1920x1080</option><option value="1280x720" selected>HD 1280x720</option></select></div>
+<div><label>Pengulangan per konfigurasi</label><select id="rp"><option>1</option><option>2</option><option>3</option></select></div>
+<div><label>Sigma: <span id="sv">2.0</span></label><input type="range" id="sg" min="0.5" max="6" step="0.1" value="2"></div>
+<div><label>Ukuran kernel</label><div style="padding-top:6px"><label class="ck"><input type="checkbox" class="kc" value="3"> 3x3</label><label class="ck"><input type="checkbox" class="kc" value="7" checked> 7x7</label><label class="ck"><input type="checkbox" class="kc" value="11" checked> 11x11</label></div></div></div></div>
+<div class="row" style="margin-top:14px"><button id="b1">Jalankan Skenario 1</button><button id="b2">Jalankan Skenario 2</button><button id="b3" class="s">Jalankan Semua</button><button id="bx" class="s" disabled>Unduh CSV</button></div>
+<div class="bar"><i id="pb"></i></div><p id="st">Siap. Tekan tombol untuk memulai eksperimen.</p></section>
+
+<section class="card" id="kp" hidden><h2>2. Ringkasan Hasil</h2><p class="d">Nilai tertinggi dari seluruh konfigurasi yang sudah dijalankan.</p><div class="grid g3" id="kg"></div></section>
+<div id="secs"></div>
+
+<section class="card" id="an" hidden><h2>6. Analisis Otomatis</h2><p class="d">Disusun otomatis dari data hasil eksperimen.</p><div id="at"></div></section>
+
+</main>
+<script src="assets/app.js"></script></body></html>
